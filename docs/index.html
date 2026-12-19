@@ -105,7 +105,7 @@ footer a{color:inherit}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flughäfen: OurAirports, nur mittlere und große Plätze; Start- und Zielpunkte ohne Flughafen im Umkreis von 20 km werden als Koordinaten angezeigt. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
+  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flughäfen: OurAirports, nur mittlere und große Plätze; Liegt im Umkreis von 20 km kein solcher Flughafen, steht dort die nächste Stadt ab 20.000 Einwohnern (GeoNames) mit Entfernung und Richtung. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -119,8 +119,8 @@ const dt = ts => new Date(ts * 1000);
 const fDate = ts => dt(ts).toLocaleDateString('de-DE', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'});
 const fTime = ts => dt(ts).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
 const fDur = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
-const apt = a => !a ? '?' : a.name ? (a.iata || a.icao) : a.near;
-const aptLong = a => !a ? 'unbekannt' : a.name ? `${a.name}${a.city ? ', ' + a.city : ''} (${a.icao})` : `Koordinaten ${a.near}`;
+const apt = a => !a ? '?' : a.name ? (a.iata || a.icao) : a.town ? 'bei ' + a.town : a.near;
+const aptLong = a => !a ? 'unbekannt' : a.name ? `${a.name}${a.city ? ', ' + a.city : ''} (${a.icao})` : a.town ? `${a.dir ? a.townKm + ' km ' + a.dir + ' von ' : 'in '}${a.town}${a.country && a.country !== 'DE' ? ' (' + a.country + ')' : ''}, kleiner Flugplatz (${a.near})` : `Koordinaten ${a.near}`;
 const GER = {type: 'Feature', geometry: {type: 'MultiPoint', coordinates: [[5.8, 47.2], [15.1, 55.1]]}};
 const COLS = ['light-dark(#d93b1f,#ff6b4a)', 'light-dark(#1f5fd9,#5c9bff)', 'light-dark(#b07800,#ffc23d)', 'light-dark(#0f8a7e,#3fd6c4)', 'light-dark(#a12fae,#e07aec)', 'light-dark(#5a6b12,#b8d44a)'];
 

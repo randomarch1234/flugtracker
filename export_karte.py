@@ -4,6 +4,8 @@ import json, math, os, sqlite3, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 AIRPORTS = json.load(open(os.path.join(BASE, "airports.json")))
+STAEDTE = json.load(open(os.path.join(BASE, "staedte.json")))  # [Name, Land, lat, lon, Einwohner], ab 20.000
+RICHTUNG = ["nördlich", "nordöstlich", "östlich", "südöstlich", "südlich", "südwestlich", "westlich", "nordwestlich"]
 
 
 def km(la1, lo1, la2, lo2):
@@ -12,13 +14,28 @@ def km(la1, lo1, la2, lo2):
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
+def naechste_stadt(lat, lon):
+    """Nächste Stadt ab 20.000 Einwohnern, mit Entfernung und Himmelsrichtung von der Stadt aus."""
+    st = min(STAEDTE, key=lambda x: km(lat, lon, x[2], x[3]))
+    d = km(lat, lon, st[2], st[3])
+    if d > 150:
+        return {}
+    y = math.sin(math.radians(lon - st[3])) * math.cos(math.radians(lat))
+    x = (math.cos(math.radians(st[2])) * math.sin(math.radians(lat))
+         - math.sin(math.radians(st[2])) * math.cos(math.radians(lat)) * math.cos(math.radians(lon - st[3])))
+    peil = (math.degrees(math.atan2(y, x)) + 360) % 360
+    return {"town": st[0], "country": st[1], "townKm": round(d), "dir": RICHTUNG[round(peil / 45) % 8] if d >= 3 else ""}
+
+
 def airport(lat, lon):
     if lat is None:
         return None
     best = min(AIRPORTS, key=lambda a: km(lat, lon, a[4], a[5]))
     d = km(lat, lon, best[4], best[5])
     if d > 20:
-        return {"name": None, "near": f"{lat:.3f}, {lon:.3f}"}
+        out = {"name": None, "near": f"{lat:.3f}, {lon:.3f}"}
+        out.update(naechste_stadt(lat, lon))
+        return out
     return {"icao": best[0], "iata": best[1], "name": best[2], "city": best[3]}
 
 

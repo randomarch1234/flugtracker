@@ -27,4 +27,4 @@ zerlegt ihn in Flüge und führt ihn mit früheren Läufen zusammen. Das sind nu
     DAUER=300 python3 tracker.py       # 5 Minuten, dann Ende
     python3 export_karte.py            # Kartendaten aktualisieren
 
-Positionsdaten: adsb.lol (ODbL). Flughäfen: OurAirports. Ländergrenzen: Natural Earth über world-atlas.
+Positionsdaten: adsb.lol (ODbL). Flughäfen: OurAirports. Städte: GeoNames (CC BY 4.0) über all-the-cities. Ländergrenzen: Natural Earth über world-atlas.
