@@ -1,0 +1,27 @@
+name: Archiv-Probe (einmalig)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Releases auflisten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/adsblol/globe_history_2026/releases?per_page=40" --jq '.[] | [.tag_name, .published_at, ([.assets[] | .name + "=" + ((.size/1e6|floor)|tostring) + "MB"] | join(" "))] | @tsv'
+      - name: Inhalt eines Tagesarchivs ansehen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh api "repos/adsblol/globe_history_2026/releases?per_page=40" --jq '[.[] | select(.tag_name|test("2026.12.1"))][0].tag_name')
+          echo "Tag: $TAG"
+          mkdir -p a && cd a
+          gh release download "$TAG" -R adsblol/globe_history_2026
+          ls -la
+          df -h . | tail -1
+          cat $(ls | sort) | tar -t 2>/dev/null | head -30
+          echo "Anzahl Einträge:"; cat $(ls | sort) | tar -t 2>/dev/null | wc -l
+          echo "Suche nach 3c9689:"; cat $(ls | sort) | tar -t 2>/dev/null | grep -i 3c9689 || true
