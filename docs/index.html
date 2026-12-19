@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flugbuch</title>
-<meta name="claude:search" content="Flugbuch mehrerer Flugzeuge mit Karte aller aufgezeichneten Flugwege, Kennzahlen zu Flügen, Flugzeit und Strecke, Höhenprofil des gewählten Flugs, Auswertungen nach Monat, Flugplatz, Wochentag und Uhrzeit und einer Liste aller Flüge. Die Daten stammen aus ADS-B-Empfang über adsb.lol. Jedes Flugzeug hat eine eigene Farbe und lässt sich einzeln anzeigen. Ähnlich einem Flight-Tracker oder Logbuch, dunkle Kartenansicht mit farbigen Flugspuren.">
+<meta name="claude:search" content="Flugbuch mehrerer Flugzeuge mit Karte aller aufgezeichneten Flugwege, Kennzahlen zu Flügen, Flugzeit und Strecke, Höhenprofil des gewählten Flugs, Auswertungen nach Monat, Flugplatz, Wochentag und Uhrzeit und einer Liste aller Flüge. Die Daten stammen aus ADS-B-Empfang über adsb.lol. Jedes Flugzeug hat eine eigene Farbe und lässt sich einzeln anzeigen; ein Klick auf einen Flug zoomt die Karte darauf. Ähnlich einem Flight-Tracker oder Logbuch, dunkle Kartenansicht mit farbigen Flugspuren.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +43,8 @@ header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-co
 #acs b::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c,var(--ink));margin-right:8px}
 #acs span{display:block;font-size:14px;color:var(--mute)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+#zoomOut{position:absolute;top:12px;right:max(16px,2vw);font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 16px #0003}
+#zoomOut:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #empty{position:absolute;inset:auto 16px 24px;margin:auto;max-width:440px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 20px;box-shadow:0 6px 24px #0003}
 #empty h2{font-size:22px;margin:0 0 4px}
 #empty p{margin:0;color:var(--mute)}
@@ -101,6 +103,7 @@ footer a{color:inherit}
 
 <div id="mapbox">
   <svg id="map" role="img" aria-label="Karte der aufgezeichneten Flugwege"></svg>
+  <button type="button" id="zoomOut" class="hide">Alle Flüge zeigen</button>
   <div id="empty" class="hide"><h2>Noch kein Flug aufgezeichnet</h2><p id="emptyp"></p></div>
 </div>
 
@@ -151,7 +154,7 @@ const aptLong = a => !a ? 'unbekannt' : a.inferred ? `vermutlich ${a.name}${a.ci
 const GER = {type: 'Feature', geometry: {type: 'MultiPoint', coordinates: [[5.8, 47.2], [15.1, 55.1]]}};
 const COLS = ['light-dark(#d93b1f,#ff6b4a)', 'light-dark(#1f5fd9,#5c9bff)', 'light-dark(#b07800,#ffc23d)', 'light-dark(#0f8a7e,#3fd6c4)', 'light-dark(#a12fae,#e07aec)', 'light-dark(#5a6b12,#b8d44a)'];
 
-let data, world, selId = null, only = null;
+let data, world, selId = null, only = null, zoom = false;
 const col = reg => COLS[Math.max(0, data.aircraft.indexOf(reg)) % COLS.length];
 const shown = () => data.flights.filter(f => !only || f.reg === only);
 
@@ -194,7 +197,10 @@ function drawMap() {
   const w = el.clientWidth, h = el.clientHeight;
   svg.attr('viewBox', `0 0 ${w} ${h}`).selectAll('*').remove();
   const F = shown();
-  const focus = F.length ? {type: 'FeatureCollection', features: F.map(f => ({type: 'Feature', geometry: {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])}}))} : GER;
+  const zf = zoom && F.find(f => f.id === selId);
+  const focus = zf ? {type: 'Feature', geometry: {type: 'LineString', coordinates: zf.track.map(p => [p[0], p[1]])}}
+    : F.length ? {type: 'FeatureCollection', features: F.map(f => ({type: 'Feature', geometry: {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])}}))} : GER;
+  $('#zoomOut').classList.toggle('hide', !zf);
   const pad = Math.min(w, h) * 0.12;
   const proj = d3.geoMercator().fitExtent([[pad, pad], [w - pad, h - pad]], focus);
   if (proj.scale() > 9000) { const c = proj.invert([w / 2, h / 2]); proj.scale(9000).center(c).translate([w / 2, h / 2]); }
@@ -205,7 +211,7 @@ function drawMap() {
   for (const f of order) {
     const line = {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])};
     g.append('path').attr('class', 'trk' + (f.id === selId ? ' sel' : '')).attr('style', '--c:' + col(f.reg)).attr('d', path(line));
-    g.append('path').attr('class', 'hit').attr('d', path(line)).on('click', () => select(f.id)).append('title').text(`${f.reg}: ${apt(f.from)} → ${f.finished ? apt(f.to) : 'unterwegs'}, ${fDate(f.start)}`);
+    g.append('path').attr('class', 'hit').attr('d', path(line)).on('click', () => select(f.id, true)).append('title').text(`${f.reg}: ${apt(f.from)} → ${f.finished ? apt(f.to) : 'unterwegs'}, ${fDate(f.start)}`);
   }
   for (const f of F.filter(f => !f.finished)) {
     const p = f.track[f.track.length - 1], [x, y] = proj([p[0], p[1]]);
@@ -320,7 +326,7 @@ function stats() {
   for (const el of ['#stDay', '#stHour']) only ? $(el).style.setProperty('--acc', col(only)) : $(el).style.removeProperty('--acc');
 }
 
-function select(id) { selId = id; drawMap(); detail(); drawProfile(); table(); }
+function select(id, zoomTo = false) { selId = id; zoom = zoomTo && id != null; drawMap(); detail(); drawProfile(); table(); }
 
 function render() {
   header(); figures(); stats();
@@ -335,8 +341,9 @@ function render() {
 }
 
 $('#acs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { only = b.dataset.r || null; render(); } });
-$('#tbl tbody').addEventListener('click', e => { const r = e.target.closest('tr'); if (r) select(+r.dataset.id); });
-$('#tbl tbody').addEventListener('keydown', e => { const r = e.target.closest('tr'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+r.dataset.id); } });
+$('#tbl tbody').addEventListener('click', e => { const r = e.target.closest('tr'); if (r) { select(+r.dataset.id, true); $('#mapbox').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } });
+$('#tbl tbody').addEventListener('keydown', e => { const r = e.target.closest('tr'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+r.dataset.id, true); } });
+$('#zoomOut').addEventListener('click', () => { zoom = false; drawMap(); });
 
 Promise.all([fetch('flights.json').then(r => r.json()), fetch('countries.json').then(r => r.json())]).then(([d, topo]) => {
   data = d; world = topojson.feature(topo, topo.objects.countries);
