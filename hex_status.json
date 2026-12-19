@@ -1,7 +1,9 @@
 {
  "D-ASSY": {
+  "adsb": "D-ASSY",
   "hex": "3c09d9",
-  "status": "offen"
+  "seit": 1797707069,
+  "status": "bestätigt"
  },
  "D-BETI": {
   "adsb": "D-BETI",
