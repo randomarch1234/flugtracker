@@ -1,0 +1,32 @@
+{
+ "D-ASSY": {
+  "hex": "3c09d9",
+  "status": "offen"
+ },
+ "D-BETI": {
+  "adsb": "D-BETI",
+  "hex": "3c9689",
+  "seit": 1797705969,
+  "status": "bestätigt"
+ },
+ "D-CAWU": {
+  "hex": "3cc250",
+  "status": "offen"
+ },
+ "D-CBEN": {
+  "adsb": "D-CBEN",
+  "hex": "3cc319",
+  "seit": 1797705969,
+  "status": "bestätigt"
+ },
+ "D-CSEB": {
+  "hex": "3ceff1",
+  "status": "offen"
+ },
+ "N2S": {
+  "adsb": "N2S",
+  "hex": "a18ee1",
+  "seit": 1797705969,
+  "status": "bestätigt"
+ }
+}

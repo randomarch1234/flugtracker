@@ -27,28 +27,53 @@ def naechste_stadt(lat, lon):
     return {"town": st[0], "country": st[1], "townKm": round(d), "dir": RICHTUNG[round(peil / 45) % 8] if d >= 3 else ""}
 
 
-def airport(lat, lon):
+def airport(lat, lon, alt=None):
+    """Flugplatz zu einem Start- oder Endpunkt. AIRPORTS: [ICAO, IATA, Name, Ort, lat, lon, Höhe ft, groß].
+    Am Boden oder direkt über einem Platz zählt der nächste, auch ein kleiner. Weiter weg in der Luft
+    (Steig- oder Sinkflug) wird ein mittlerer oder großer Flughafen im Umkreis von 10 km bevorzugt."""
     if lat is None:
         return None
-    best = min(AIRPORTS, key=lambda a: km(lat, lon, a[4], a[5]))
-    d = km(lat, lon, best[4], best[5])
-    if d > 20:
+    near = sorted((km(lat, lon, a[4], a[5]), a) for a in AIRPORTS
+                  if abs(a[4] - lat) < 0.2 and abs(a[5] - lon) < 0.4)
+    near = [x for x in near if x[0] <= 15]
+    pick = None
+    if near:
+        if alt is None or near[0][0] < 2:      # am Boden oder direkt über dem Platz
+            pick = near[0][1]
+        else:                                   # noch in der Luft: größere Flughäfen zuerst
+            big = [x for x in near if x[1][7] and x[0] <= 10]
+            pick = big[0][1] if big else (near[0][1] if near[0][0] <= 8 else None)
+    if not pick:
         out = {"name": None, "near": f"{lat:.3f}, {lon:.3f}"}
         out.update(naechste_stadt(lat, lon))
         return out
-    return {"icao": best[0], "iata": best[1], "name": best[2], "city": best[3]}
+    return {"icao": pick[0], "iata": pick[1], "name": pick[2], "city": pick[3]}
 
 
 def ort(p):
     """Start-/Endpunkt benennen. Liegt er hoch in der Luft, ist der Empfang abgerissen:
     dann kein Flughafen, sondern die nächste Stadt mit dem Hinweis 'lost'."""
     ts, lat, lon, alt = p[0], p[1], p[2], p[3]
-    nah = airport(lat, lon)
+    nah = airport(lat, lon, alt)
     if alt is not None and (alt > 10000 or (alt > 3000 and not nah.get("name"))):
         out = {"name": None, "lost": True, "alt": alt, "near": f"{lat:.3f}, {lon:.3f}"}
         out.update(naechste_stadt(lat, lon))
         return out
     return nah
+
+
+def ergaenzen(flights):
+    """Riss der Empfang ab, verrät oft der Nachbarflug den Flugplatz: Startet die Maschine
+    danach in X, ist sie vermutlich in X gelandet (und umgekehrt für den Start)."""
+    by = {}
+    for f in sorted(flights, key=lambda f: f["start"]):
+        by.setdefault(f["reg"], []).append(f)
+    for fl in by.values():
+        for a, b in zip(fl, fl[1:]):
+            if a["to"] and a["to"].get("lost") and b["from"].get("icao"):
+                a["to"] = {**b["from"], "inferred": True, "lostAlt": a["to"]["alt"], "lostNear": a["to"]["near"]}
+            if b["from"].get("lost") and a["to"] and a["to"].get("icao") and not a["to"].get("inferred"):
+                b["from"] = {**a["to"], "inferred": True, "lostAlt": b["from"]["alt"], "lostNear": b["from"]["near"]}
 
 
 def main(regs):
@@ -69,7 +94,12 @@ def main(regs):
             "distKm": round(dist, 1),
             "track": [[round(p[2], 4), round(p[1], 4), p[3], round(p[0])] for p in pts],
         })
+    ergaenzen(flights)
     out = {"aircraft": regs, "updated": round(time.time()), "since": None, "flights": flights}
+    try:
+        out["checks"] = json.load(open(os.path.join(BASE, "hex_status.json")))
+    except (OSError, ValueError):
+        out["checks"] = {}
     row = c.execute("SELECT value FROM meta WHERE key='since'").fetchone() if c.execute(
         "SELECT name FROM sqlite_master WHERE name='meta'").fetchone() else None
     out["since"] = float(row[0]) if row else None

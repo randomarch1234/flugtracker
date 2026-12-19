@@ -15,6 +15,7 @@ concurrency:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   suche:
@@ -27,6 +28,11 @@ jobs:
           python-version: "3.12"
       - name: Fehlende Hex-Codes suchen
         run: python3 trace_import.py --suche
+      - name: Hinweise als Issue melden
+        if: hashFiles('neue_hinweise.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Flugtracker: Hex-Code prüfen" --body-file neue_hinweise.md
       - name: Kartendaten exportieren
         run: python3 export_karte.py
       - name: Daten speichern

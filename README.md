@@ -14,6 +14,14 @@ Es holt bei adsb.lol den kompletten Flugweg der letzten 24 Stunden je Flugzeug (
 zerlegt ihn in Flüge und führt ihn mit früheren Läufen zusammen. Das sind nur wenige Abfragen am Tag
 (ohne Schlüssel erlaubt adsb.lol 500 pro Tag), und Flüge gehen auch bei verspäteten Läufen nicht verloren.
 
+## Auswertung
+- **Flugplätze:** alle Plätze mit ICAO-Code (airportsdata, OurAirports), auch kleine. Am Boden oder direkt
+  über einem Platz zählt der nächste; weiter weg in der Luft hat ein größerer Flughafen im Umkreis von 10 km Vorrang.
+- **Abgerissener Empfang:** Endet ein Flug hoch in der Luft, wird der Landeplatz aus dem nächsten Start
+  erschlossen (und umgekehrt) und auf der Karte mit „?“ bzw. „vermutlich“ markiert.
+- **Hex-Prüfung:** `hex_status.json` hält fest, ob adsb.lol den Code unter demselben Kennzeichen führt.
+  Weicht er ab, werden die Flüge nicht übernommen und der Workflow öffnet ein GitHub-Issue.
+
 ## Daten
 - `flights.csv`: ein Flug pro Zeile
 - `flights.db`: SQLite mit allen Positionen

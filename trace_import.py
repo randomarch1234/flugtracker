@@ -12,6 +12,8 @@ import tracker  # db(), close_flight(), export_csv()
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 LISTE = os.path.join(BASE, "flugzeuge.txt")
+STATUS = os.path.join(BASE, "hex_status.json")       # je Kennzeichen: bestätigt / abweichend / offen
+HINWEISE = os.path.join(BASE, "neue_hinweise.md")    # wird vom Workflow als GitHub-Issue gemeldet
 API = "https://api.adsb.lol"
 SPLIT_GAP_S = 20 * 60     # so lange ohne Position = neuer Flug
 OPEN_S = 15 * 60          # letzte Position jünger als das = Flug läuft noch
@@ -46,6 +48,34 @@ def write_list(rows):
         fh.write("# Kennzeichen [ICAO-Hex]. Fehlt der Hex-Code, sucht der Tracker ihn selbst.\n")
         for reg, hx in rows:
             fh.write(f"{reg} {hx}\n" if hx else f"{reg}\n")
+
+
+def lade_status():
+    try:
+        return json.load(open(STATUS))
+    except (OSError, ValueError):
+        return {}
+
+
+def pruefe(status, reg, hx, adsb_reg, now):
+    """Vergleicht das Kennzeichen, unter dem adsb.lol den Hex-Code führt, mit unserem.
+    Gibt False zurück, wenn der Code zu einem anderen Flugzeug gehört."""
+    alt = status.get(reg, {})
+    if not adsb_reg:
+        return True
+    ok = adsb_reg.upper() == reg
+    neu = {"hex": hx, "status": "bestätigt" if ok else "abweichend", "adsb": adsb_reg.upper(), "seit": round(now)}
+    if alt.get("hex") == hx and alt.get("status") == neu["status"]:
+        return ok
+    status[reg] = neu
+    if ok:
+        print(f"{reg} ({hx}): Hex-Code bestätigt")
+    else:
+        print(f"{reg} ({hx}): Achtung, adsb.lol führt diesen Hex-Code als {adsb_reg}. Flüge werden nicht übernommen.")
+        with open(HINWEISE, "a") as fh:
+            fh.write(f"- **{reg}**: Der eingetragene Hex-Code `{hx}` gehört laut adsb.lol zu **{adsb_reg.upper()}**. "
+                     f"Flüge unter diesem Code werden nicht übernommen. Bitte den Code in `flugzeuge.txt` prüfen.\n")
+    return ok
 
 
 def segments(trace, t0):
@@ -114,6 +144,10 @@ def main(nur_suche=False):
     c = tracker.db()
     now = time.time()
     changed_list = False
+    status = lade_status()
+    for reg, hx in rows:
+        if reg not in status or status[reg].get("hex") != hx:
+            status[reg] = {"hex": hx, "status": "offen"}
     for row in rows:
         reg, hx = row
         if nur_suche and hx:
@@ -126,18 +160,22 @@ def main(nur_suche=False):
                 continue
             hx = row[1] = ac["hex"].lower()
             changed_list = True
+            status[reg] = {"hex": hx, "status": "bestätigt", "adsb": reg, "seit": round(now)}
             print(f"{reg}: Hex-Code {hx} gefunden")
         d = get(f"/1/trace/full/{hx}")
         if not d or not d.get("trace"):
             print(f"{reg} ({hx}): kein Flugweg in den letzten 24 Stunden")
             continue
-        if d.get("r") and d["r"].upper() != reg:
-            print(f"{reg} ({hx}): Achtung, adsb.lol kennt diesen Hex-Code als {d['r']}")
+        if not pruefe(status, reg, hx, d.get("r"), now):
+            continue
         segs = segments(d["trace"], d["timestamp"])
         neu = sum(store(c, reg, hx, d.get("t"), s, now) for s in segs)
         print(f"{reg} ({hx}): {len(segs)} Flüge im Flugweg, davon {neu} neu")
     if changed_list:
         write_list(rows)
+    status = {r: status[r] for r, _ in rows if r in status}
+    with open(STATUS, "w") as fh:
+        json.dump(status, fh, ensure_ascii=False, indent=1, sort_keys=True)
     tracker.export_csv(c)
 
 
