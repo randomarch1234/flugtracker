@@ -5,7 +5,8 @@ und dokumentiert jeden Flug: Start, Landung, Dauer, Strecke, maximale Höhe und 
 
 ## Flugzeuge
 Ein Flugzeug pro Zeile in `flugzeuge.txt`: Kennzeichen und, falls bekannt, ICAO-Hex-Code.
-Fehlt der Hex-Code, sucht `trace_import.py` ihn, sobald das Flugzeug einmal sendet, und trägt ihn ein.
+Fehlt der Hex-Code, sucht der Workflow `hex-suche.yml` alle 30 Minuten, ob das Flugzeug gerade sendet,
+und trägt den Code bei einem Fund ein. Sind alle Codes bekannt, fragt er nichts ab.
 
 ## Wie es läuft
 GitHub Actions startet `trace_import.py` alle 3 Stunden (`.github/workflows/tracker.yml`).

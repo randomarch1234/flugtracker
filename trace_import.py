@@ -106,13 +106,18 @@ def store(c, reg, hx, typ, seg, now):
     return ex is None
 
 
-def main():
+def main(nur_suche=False):
     rows = read_list()
+    if nur_suche and all(hx for _, hx in rows):
+        print("Alle Hex-Codes bekannt, nichts zu suchen")
+        return
     c = tracker.db()
     now = time.time()
     changed_list = False
     for row in rows:
         reg, hx = row
+        if nur_suche and hx:
+            continue
         if not hx:
             live = get(f"/v2/reg/{reg}") or {}
             ac = (live.get("ac") or [None])[0]
@@ -137,4 +142,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # --suche: nur Flugzeuge ohne Hex-Code nachschlagen (und bei Fund gleich ihren Flugweg holen)
+    sys.exit(main("--suche" in sys.argv))

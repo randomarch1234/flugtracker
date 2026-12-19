@@ -1,0 +1,39 @@
+name: Hex-Suche
+
+# Sucht für Flugzeuge ohne Hex-Code in flugzeuge.txt alle 30 Minuten, ob sie gerade senden.
+# Bei einem Fund wird der Code eingetragen und der Flugweg sofort geholt.
+# Sind alle Codes bekannt, endet der Lauf ohne eine einzige Abfrage.
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  suche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fehlende Hex-Codes suchen
+        run: python3 trace_import.py --suche
+      - name: Kartendaten exportieren
+        run: python3 export_karte.py
+      - name: Daten speichern
+        run: |
+          git config user.name "flugtracker-bot"
+          git config user.email "flugtracker-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Hex-Code gefunden $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -X ours || true
+          git push
