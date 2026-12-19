@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exportiert die Flüge aus flights.db nach karte/flights.json für die Kartenseite."""
+"""Exportiert die Flüge aus flights.db nach docs/flights.json für die Kartenseite."""
 import json, math, os, sqlite3, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -44,8 +44,8 @@ def main(regs):
     row = c.execute("SELECT value FROM meta WHERE key='since'").fetchone() if c.execute(
         "SELECT name FROM sqlite_master WHERE name='meta'").fetchone() else None
     out["since"] = float(row[0]) if row else None
-    os.makedirs(os.path.join(BASE, "karte"), exist_ok=True)
-    ziel = os.path.join(BASE, "karte", "flights.json")
+    os.makedirs(os.path.join(BASE, "docs"), exist_ok=True)
+    ziel = os.path.join(BASE, "docs", "flights.json")
     try:
         alt = json.load(open(ziel))
         if {k: v for k, v in alt.items() if k != "updated"} == {k: v for k, v in out.items() if k != "updated"}:

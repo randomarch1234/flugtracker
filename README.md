@@ -15,7 +15,8 @@ GitHub startet geplante Läufe oft verspätet; längere Pausen können einen Flu
 - `flights.csv`: ein Flug pro Zeile
 - `flights.db`: SQLite mit allen Positionen
 - `tracks/`: Flugwege als GeoJSON
-- `karte/`: Kartenseite (`index.html`, `flights.json`, `countries.json`)
+- `docs/`: Kartenseite (`index.html`, `flights.json`, `countries.json`), veröffentlicht über GitHub Pages:
+  https://randomarch1234.github.io/flugtracker/
 
 ## Lokal ausführen
     python3 tracker.py                 # Dauerbetrieb

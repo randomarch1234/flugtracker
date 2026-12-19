@@ -31,7 +31,7 @@ jobs:
         run: |
           git config user.name "flugtracker-bot"
           git config user.email "flugtracker-bot@users.noreply.github.com"
-          git add flights.db flights.csv tracks karte/flights.json || true
+          git add -A
           git diff --cached --quiet || git commit -m "Flugdaten $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -X ours || true
           git push
