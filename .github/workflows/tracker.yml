@@ -28,7 +28,8 @@ jobs:
         if: hashFiles('neue_hinweise.md') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue create --title "Flugtracker: Hex-Code prüfen" --body-file neue_hinweise.md
+        run: |
+          gh issue create --title "Flugtracker: Hex-Code prüfen" --body-file neue_hinweise.md
       - name: Kartendaten exportieren
         run: python3 export_karte.py
       - name: Daten speichern
