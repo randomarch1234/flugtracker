@@ -1,0 +1,77 @@
+name: Archiv nachholen
+
+# Holt vergangene Flüge aus dem Tagesarchiv von adsb.lol (rund 3,5 GB je Tag).
+# Von jedem Tagesarchiv werden nur die Flugwege der Flugzeuge aus flugzeuge.txt ausgepackt.
+# Von Hand starten: Actions > Archiv nachholen > Run workflow, Zeitraum angeben.
+
+on:
+  workflow_dispatch:
+    inputs:
+      von:
+        description: "Erster Tag (JJJJ-MM-TT)"
+        required: true
+        default: "2026-12-01"
+      bis:
+        description: "Letzter Tag (JJJJ-MM-TT)"
+        required: true
+        default: "2026-12-18"
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  nachholen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tagesarchive laden und Flugwege auspacken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VON: ${{ inputs.von }}
+          BIS: ${{ inputs.bis }}
+        run: |
+          MUSTER=$(grep -v '^#' flugzeuge.txt | awk 'NF>1 {print "*trace_full_" tolower($2) ".json"}')
+          echo "Suche nach:"; echo "$MUSTER"
+          d="$VON"
+          while [ "$(date -d "$d" +%s)" -le "$(date -d "$BIS" +%s)" ]; do
+            TAG="v$(date -d "$d" +%Y.%m.%d)-planes-readsb-prod-0"
+            echo "::group::$d ($TAG)"
+            rm -rf dl && mkdir -p dl "archiv/$d"
+            if gh release download "$TAG" -R adsblol/globe_history_2026 -D dl; then
+              cat $(ls dl/* | sort) | tar -x -C "archiv/$d" --wildcards $MUSTER 2>/dev/null || true
+              find "archiv/$d" -type f
+            else
+              echo "Kein Archiv für $d"
+            fi
+            rm -rf dl
+            echo "::endgroup::"
+            d=$(date -d "$d + 1 day" +%F)
+          done
+      - name: Flüge importieren
+        run: python3 archiv_import.py $(ls -d archiv/* | sort)
+      - name: Hinweise als Issue melden
+        if: hashFiles('neue_hinweise.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Flugtracker: Hex-Code prüfen" --body-file neue_hinweise.md
+      - name: Kartendaten exportieren
+        run: python3 export_karte.py
+      - name: Daten speichern
+        run: |
+          rm -rf archiv
+          git config user.name "flugtracker-bot"
+          git config user.email "flugtracker-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Archiv nachgeholt: ${{ inputs.von }} bis ${{ inputs.bis }}"
+          git pull --rebase -X ours || true
+          git push
