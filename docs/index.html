@@ -146,7 +146,6 @@ footer a{color:inherit}
     <div><h3>Flugstunden je Monat</h3><div class="bars" id="stMon"></div></div>
     <div><h3>Häufigste Flugplätze</h3><div class="bars" id="stApt"></div><p class="note">Starts und Landungen zusammen; erschlossene Plätze mitgezählt.</p></div>
     <div><h3>Wochentage</h3><div class="cols" id="stDay" style="--n:7"></div><div class="axis" style="--n:7"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div><p class="note">Flüge nach Abflugtag, deine Ortszeit.</p></div>
-    <div><h3>Abflugzeiten</h3><div class="cols" id="stHour" style="--n:24"></div><div class="axis" style="--n:4;grid-template-columns:repeat(4,minmax(0,1fr));text-align:left"><span>0 Uhr</span><span>6 Uhr</span><span>12 Uhr</span><span>18 Uhr</span></div></div>
   </div>
 </div></section>
 
@@ -399,10 +398,10 @@ function stats() {
   }
   bars('#stApt', Object.values(ap).map(e => ({label: e.label, parts: regs.filter(r => e.by[r]).map(r => [col(r), e.by[r]]), total: Object.values(e.by).reduce((a, b) => a + b, 0)}))
     .sort((a, b) => b.total - a.total).slice(0, 8), v => nf(v));
-  const wd = Array(7).fill(0), hr = Array(24).fill(0);
-  for (const f of F) { const d = dt(f.start); wd[(d.getDay() + 6) % 7]++; hr[d.getHours()]++; }
-  cols('#stHour', hr); cols('#stDay', wd);
-  for (const el of ['#stDay', '#stHour']) only ? $(el).style.setProperty('--acc', col(only)) : $(el).style.removeProperty('--acc');
+  const wd = Array(7).fill(0);
+  for (const f of F) { const d = dt(f.start); wd[(d.getDay() + 6) % 7]++; }
+  cols('#stDay', wd);
+  only ? $('#stDay').style.setProperty('--acc', col(only)) : $('#stDay').style.removeProperty('--acc');
 }
 
 function select(id, zoomTo = false) { selId = id; zoom = zoomTo && id != null; drawMap(); detail(); drawProfile(); table(); }
