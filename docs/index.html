@@ -105,7 +105,7 @@ footer a{color:inherit}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flughäfen: OurAirports, nur mittlere und große Plätze; Liegt im Umkreis von 20 km kein solcher Flughafen, steht dort die nächste Stadt ab 20.000 Einwohnern (GeoNames) mit Entfernung und Richtung. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
+  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flughäfen: OurAirports, nur mittlere und große Plätze. Liegt im Umkreis von 20 km kein solcher Flughafen, steht dort die nächste Stadt ab 20.000 Einwohnern (GeoNames) mit Entfernung und Richtung. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -137,9 +137,10 @@ function acStatus(reg) {
 
 function header() {
   const F = data.flights, air = F.filter(f => !f.finished);
+  const ab = Math.min(data.since ?? Infinity, ...F.map(f => f.start));
   const st = $('#status');
   if (air.length) st.innerHTML = `<span class="live"></span><b>${air.length === 1 ? esc(air[0].reg) + ' ist' : air.length + ' Flugzeuge sind'} in der Luft</b>`;
-  else st.textContent = `${data.aircraft.length} Flugzeuge überwacht` + (data.since ? `, seit ${fDate(data.since)}` : '') + (F.length ? `. Letzte Landung: ${F[0].reg}, ${fDate(F[0].end)}, ${fTime(F[0].end)} Uhr` : '');
+  else st.textContent = `${data.aircraft.length} Flugzeuge überwacht` + (isFinite(ab) ? `, Daten ab ${fDate(ab)}` : '') + (F.length ? `. Letzte Landung: ${F[0].reg}, ${fDate(F[0].end)}, ${fTime(F[0].end)} Uhr` : '');
   $('#upd').textContent = 'Datenstand ' + fDate(data.updated) + ', ' + fTime(data.updated) + ' Uhr';
   const btns = [[null, 'Alle', `${F.length} ${F.length === 1 ? 'Flug' : 'Flüge'}`], ...data.aircraft.map(r => [r, r, acStatus(r)])];
   $('#acs').innerHTML = btns.map(([r, l, s]) => `<button type="button" id="ac-${esc(r || 'alle')}" data-r="${esc(r || '')}" aria-pressed="${only === r}" style="${r ? '--c:' + col(r) : ''}"><b>${esc(l)}</b><span>${esc(s)}</span></button>`).join('');
@@ -219,6 +220,7 @@ function detail() {
   const s = shown().find(f => f.id === selId);
   $('#selband').classList.toggle('hide', !s);
   if (!s) return;
+  $('#route').style.setProperty('--acc', col(s.reg));
   $('#route').innerHTML = `${esc(apt(s.from))}<i>→</i>${esc(s.finished ? apt(s.to) : 'unterwegs')}`;
   $('#when').innerHTML = `<span class="dot" style="--c:${col(s.reg)}"></span>${esc(s.reg)} · ${esc(fDate(s.start))}, ${esc(fTime(s.start))}–${esc(s.finished ? fTime(s.end) : 'jetzt')} Uhr`;
   const rows = [['Von', aptLong(s.from)], ['Nach', s.finished ? aptLong(s.to) : 'noch in der Luft'], ['Dauer', fDur(s.end - s.start)],
