@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flugbuch</title>
+<meta name="claude:search" content="Flugbuch mehrerer Flugzeuge mit Karte aller aufgezeichneten Flugwege, Kennzahlen zu Flügen, Flugzeit und Strecke, Höhenprofil des gewählten Flugs und einer Liste aller Flüge. Die Daten stammen aus ADS-B-Empfang über adsb.lol. Jedes Flugzeug hat eine eigene Farbe und lässt sich einzeln anzeigen. Ähnlich einem Flight-Tracker oder Logbuch, dunkle Kartenansicht mit farbigen Flugspuren.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1b23);--ink:light-dark(#10191e,#eef3f5);--mute:light-dark(#5b6870,#93a6b0);
+--sea:light-dark(#f4f7f8,#0d1b23);--land:light-dark(#e3e7e2,#1b313c);--border:light-dark(#c4cbc6,#2d4957);
+--line:light-dark(#e3e7e9,#1f3642);--acc:light-dark(#d93b1f,#ff6b4a);--acc2:light-dark(#f6c9bd,#6a2f25);--panel:light-dark(#f4f7f8,#12242e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+#status{color:var(--mute);margin:6px 0 0}
+#status b{color:var(--ink);font-weight:600}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+#upd{color:var(--mute);font-size:14px}
+#mapbox{position:relative;background:var(--sea);border-block:1px solid var(--line)}
+#map{display:block;width:100%;height:clamp(320px,56vh,640px)}
+#map .land{fill:var(--land);stroke:var(--border);stroke-width:.7}
+#map .trk{fill:none;stroke:var(--c,var(--acc));stroke-width:2;opacity:.35;cursor:pointer;stroke-linejoin:round;stroke-linecap:round}
+#map .trk.sel{opacity:1;stroke-width:3.5}
+#map .hit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+#map .apt{fill:var(--bg);stroke:var(--c,var(--acc));stroke-width:2.5}
+#map .lbl{font:600 13px "Barlow Semi Condensed",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:4}
+#map .now{fill:var(--c,var(--acc))}
+#acs{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#acs button{font:inherit;color:var(--ink);background:var(--panel);border:2px solid transparent;border-radius:10px;padding:8px 14px;min-height:44px;text-align:left;cursor:pointer;line-height:1.25}
+#acs button[aria-pressed=true]{border-color:var(--c,var(--ink))}
+#acs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#acs b{font:700 18px "Barlow Semi Condensed",sans-serif;display:block}
+#acs b::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c,var(--ink));margin-right:8px}
+#acs span{display:block;font-size:14px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+#empty{position:absolute;inset:auto 16px 24px;margin:auto;max-width:440px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 20px;box-shadow:0 6px 24px #0003}
+#empty h2{font-size:22px;margin:0 0 4px}
+#empty p{margin:0;color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 32px}
+.fig span{display:block;color:var(--mute);font-size:15px}
+.fig b{font:700 clamp(30px,4vw,44px)/1.1 "Barlow Semi Condensed",sans-serif}
+.fig small{font-size:.55em;font-weight:600;color:var(--mute);margin-left:4px}
+#sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px 40px;align-items:start}
+@media(max-width:760px){#sel{grid-template-columns:minmax(0,1fr)}}
+.route{font:700 clamp(26px,3.4vw,36px)/1.1 "Barlow Semi Condensed",sans-serif}
+.route i{font-style:normal;color:var(--acc);margin:0 .25em}
+.sub{color:var(--mute)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 0}
+dt{color:var(--mute)}dd{margin:0;font-weight:500}
+#prof{width:100%;height:190px;display:block}
+#prof .ar{fill:color-mix(in srgb,var(--acc) 30%,transparent)}#prof .ln{fill:none;stroke:var(--acc);stroke-width:2}
+#prof .ax{stroke:var(--line)}#prof text{fill:var(--mute);font:13px Barlow,sans-serif}
+.alt{background:var(--panel)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:14px;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+tbody tr.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+tbody tr:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#none{color:var(--mute);margin:0}
+footer{color:var(--mute);font-size:14px}
+footer a{color:inherit}
+.hide{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Flugbuch</h1><p id="status">Daten werden geladen …</p></div>
+  <div id="upd"></div>
+</div><div class="wrap"><div id="acs" role="group" aria-label="Flugzeug anzeigen"></div>
+</div></header>
+
+<div id="mapbox">
+  <svg id="map" role="img" aria-label="Karte der aufgezeichneten Flugwege"></svg>
+  <div id="empty" class="hide"><h2>Noch kein Flug aufgezeichnet</h2><p id="emptyp"></p></div>
+</div>
+
+<section class="band"><div class="wrap figs" id="figs"></div></section>
+
+<section class="band alt" id="selband"><div class="wrap">
+  <div id="sel">
+    <div><h2>Gewählter Flug</h2><div class="route" id="route"></div><div class="sub" id="when"></div><dl id="facts"></dl></div>
+    <div><h2>Höhenprofil</h2><svg id="prof" role="img" aria-label="Flughöhe über die Zeit"></svg></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Flugbuch</h2>
+  <p id="none" class="hide">Sobald der Tracker einen Flug erfasst, erscheint er hier mit Route, Zeiten und Strecke.</p>
+  <table class="stack" id="tbl"><thead><tr><th>Kennzeichen</th><th>Datum</th><th>Route</th><th>Abflug – Ankunft</th><th class="n">Dauer</th><th class="n">Strecke</th><th class="n">Max. Höhe</th><th>Rufzeichen</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL), abgefragt alle 30 Sekunden. Flughäfen: OurAirports, nur mittlere und große Plätze; Start- und Zielpunkte ohne Flughafen im Umkreis von 20 km werden als Koordinaten angezeigt. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (v, d = 0) => v == null ? '–' : v.toLocaleString('de-DE', {maximumFractionDigits: d, minimumFractionDigits: d});
+const dt = ts => new Date(ts * 1000);
+const fDate = ts => dt(ts).toLocaleDateString('de-DE', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'});
+const fTime = ts => dt(ts).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+const fDur = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+const apt = a => !a ? '?' : a.name ? (a.iata || a.icao) : a.near;
+const aptLong = a => !a ? 'unbekannt' : a.name ? `${a.name}${a.city ? ', ' + a.city : ''} (${a.icao})` : `Koordinaten ${a.near}`;
+const GER = {type: 'Feature', geometry: {type: 'MultiPoint', coordinates: [[5.8, 47.2], [15.1, 55.1]]}};
+const COLS = ['light-dark(#d93b1f,#ff6b4a)', 'light-dark(#1f5fd9,#5c9bff)', 'light-dark(#b07800,#ffc23d)', 'light-dark(#0f8a7e,#3fd6c4)', 'light-dark(#a12fae,#e07aec)', 'light-dark(#5a6b12,#b8d44a)'];
+
+let data, world, selId = null, only = null;
+const col = reg => COLS[Math.max(0, data.aircraft.indexOf(reg)) % COLS.length];
+const shown = () => data.flights.filter(f => !only || f.reg === only);
+
+function acStatus(reg) {
+  const F = data.flights.filter(f => f.reg === reg), open = F.find(f => !f.finished);
+  if (open) return `In der Luft seit ${fTime(open.start)} Uhr`;
+  if (F.length) return `${F.length} ${F.length === 1 ? 'Flug' : 'Flüge'}, zuletzt ${fDate(F[0].end)}`;
+  return 'Noch kein Flug erfasst';
+}
+
+function header() {
+  const F = data.flights, air = F.filter(f => !f.finished);
+  const st = $('#status');
+  if (air.length) st.innerHTML = `<span class="live"></span><b>${air.length === 1 ? esc(air[0].reg) + ' ist' : air.length + ' Flugzeuge sind'} in der Luft</b>`;
+  else st.textContent = `${data.aircraft.length} Flugzeuge überwacht` + (data.since ? `, seit ${fDate(data.since)}` : '') + (F.length ? `. Letzte Landung: ${F[0].reg}, ${fDate(F[0].end)}, ${fTime(F[0].end)} Uhr` : '');
+  $('#upd').textContent = 'Datenstand ' + fDate(data.updated) + ', ' + fTime(data.updated) + ' Uhr';
+  const btns = [[null, 'Alle', `${F.length} ${F.length === 1 ? 'Flug' : 'Flüge'}`], ...data.aircraft.map(r => [r, r, acStatus(r)])];
+  $('#acs').innerHTML = btns.map(([r, l, s]) => `<button type="button" id="ac-${esc(r || 'alle')}" data-r="${esc(r || '')}" aria-pressed="${only === r}" style="${r ? '--c:' + col(r) : ''}"><b>${esc(l)}</b><span>${esc(s)}</span></button>`).join('');
+}
+
+function figures() {
+  const F = shown(), open = F.filter(f => !f.finished).length;
+  const secs = F.reduce((s, f) => s + (f.end - f.start), 0);
+  const km = F.reduce((s, f) => s + f.distKm, 0);
+  const alt = Math.max(0, ...F.map(f => f.maxAlt || 0));
+  const items = [
+    ['Flüge erfasst', nf(F.length), open ? `davon ${open} laufend` : ''],
+    ['Flugzeit', F.length ? fDur(secs) : '–', ''],
+    ['Strecke', nf(km), 'km'],
+    ['Höchste Flughöhe', alt ? nf(alt) : '–', alt ? 'ft' : '']
+  ];
+  $('#figs').innerHTML = items.map(([l, v, u]) => `<div class="fig"><span>${l}</span><b>${esc(v)}${u ? `<small>${esc(u)}</small>` : ''}</b></div>`).join('');
+}
+
+function drawMap() {
+  const svg = d3.select('#map'), el = svg.node();
+  const w = el.clientWidth, h = el.clientHeight;
+  svg.attr('viewBox', `0 0 ${w} ${h}`).selectAll('*').remove();
+  const F = shown();
+  const focus = F.length ? {type: 'FeatureCollection', features: F.map(f => ({type: 'Feature', geometry: {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])}}))} : GER;
+  const pad = Math.min(w, h) * 0.12;
+  const proj = d3.geoMercator().fitExtent([[pad, pad], [w - pad, h - pad]], focus);
+  if (proj.scale() > 9000) { const c = proj.invert([w / 2, h / 2]); proj.scale(9000).center(c).translate([w / 2, h / 2]); }
+  const path = d3.geoPath(proj);
+  svg.append('path').attr('class', 'land').attr('d', path(world));
+  const g = svg.append('g');
+  const order = [...F].sort((a, b) => (a.id === selId) - (b.id === selId));
+  for (const f of order) {
+    const line = {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])};
+    g.append('path').attr('class', 'trk' + (f.id === selId ? ' sel' : '')).attr('style', '--c:' + col(f.reg)).attr('d', path(line));
+    g.append('path').attr('class', 'hit').attr('d', path(line)).on('click', () => select(f.id)).append('title').text(`${f.reg}: ${apt(f.from)} → ${f.finished ? apt(f.to) : 'unterwegs'}, ${fDate(f.start)}`);
+  }
+  for (const f of F.filter(f => !f.finished)) {
+    const p = f.track[f.track.length - 1], [x, y] = proj([p[0], p[1]]);
+    g.append('circle').attr('class', 'now').attr('style', '--c:' + col(f.reg)).attr('cx', x).attr('cy', y).attr('r', 7);
+    g.append('text').attr('class', 'lbl').attr('x', x + 10).attr('y', y + 18).text(f.reg);
+  }
+  const s = F.find(f => f.id === selId);
+  if (s) {
+    const ends = [[s.track[0], s.from]];
+    if (s.finished) ends.push([s.track[s.track.length - 1], s.to]);
+    for (const [p, a] of ends) {
+      const [x, y] = proj([p[0], p[1]]);
+      g.append('circle').attr('class', 'apt').attr('style', '--c:' + col(s.reg)).attr('cx', x).attr('cy', y).attr('r', 6);
+      g.append('text').attr('class', 'lbl').attr('x', x + 10).attr('y', y - 8).text(apt(a));
+    }
+  }
+}
+
+function drawProfile() {
+  const s = shown().find(f => f.id === selId);
+  const svg = d3.select('#prof'), el = svg.node();
+  const w = el.clientWidth, h = el.clientHeight, m = {l: 52, r: 8, t: 10, b: 26};
+  svg.attr('viewBox', `0 0 ${w} ${h}`).selectAll('*').remove();
+  if (!s) return;
+  svg.attr('style', '--acc:' + col(s.reg));
+  const pts = s.track.map(p => [p[3], p[2] ?? 0]);
+  const x = d3.scaleLinear().domain(d3.extent(pts, p => p[0])).range([m.l, w - m.r]);
+  const y = d3.scaleLinear().domain([0, Math.max(1000, d3.max(pts, p => p[1]))]).nice(4).range([h - m.b, m.t]);
+  for (const v of y.ticks(4)) {
+    svg.append('line').attr('class', 'ax').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(v)).attr('y2', y(v));
+    svg.append('text').attr('x', m.l - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').text(nf(v));
+  }
+  svg.append('text').attr('x', m.l).attr('y', h - 6).text(fTime(pts[0][0]));
+  svg.append('text').attr('x', w - m.r).attr('y', h - 6).attr('text-anchor', 'end').text(fTime(pts[pts.length - 1][0]));
+  svg.append('text').attr('x', m.l + 6).attr('y', m.t + 12).text('Fuß');
+  svg.append('path').attr('class', 'ar').attr('d', d3.area().x(p => x(p[0])).y0(y(0)).y1(p => y(p[1]))(pts));
+  svg.append('path').attr('class', 'ln').attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))(pts));
+}
+
+function detail() {
+  const s = shown().find(f => f.id === selId);
+  $('#selband').classList.toggle('hide', !s);
+  if (!s) return;
+  $('#route').innerHTML = `${esc(apt(s.from))}<i>→</i>${esc(s.finished ? apt(s.to) : 'unterwegs')}`;
+  $('#when').innerHTML = `<span class="dot" style="--c:${col(s.reg)}"></span>${esc(s.reg)} · ${esc(fDate(s.start))}, ${esc(fTime(s.start))}–${esc(s.finished ? fTime(s.end) : 'jetzt')} Uhr`;
+  const rows = [['Von', aptLong(s.from)], ['Nach', s.finished ? aptLong(s.to) : 'noch in der Luft'], ['Dauer', fDur(s.end - s.start)],
+    ['Strecke', nf(s.distKm) + ' km'], ['Max. Höhe', s.maxAlt ? nf(s.maxAlt) + ' ft' : '–'], ['Rufzeichen', s.callsign || '–'],
+    ['Typ', s.type || '–'], ['ICAO-Hex', s.hex || '–'], ['Messpunkte', nf(s.track.length)]];
+  $('#facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+}
+
+function table() {
+  const F = shown();
+  $('#none').classList.toggle('hide', F.length > 0);
+  $('#tbl').classList.toggle('hide', !F.length);
+  $('#tbl tbody').innerHTML = F.map(f => `<tr tabindex="0" data-id="${f.id}" class="${f.id === selId ? 'on' : ''}">
+    <td><span class="dot" style="--c:${col(f.reg)}"></span>${esc(f.reg)}</td><td>${esc(fDate(f.start))}</td><td>${esc(apt(f.from))} → ${esc(f.finished ? apt(f.to) : 'unterwegs')}</td>
+    <td>${esc(fTime(f.start))} – ${esc(f.finished ? fTime(f.end) : '…')}</td><td class="n">${esc(fDur(f.end - f.start))}</td>
+    <td class="n">${esc(nf(f.distKm))} km</td><td class="n">${f.maxAlt ? esc(nf(f.maxAlt)) + ' ft' : '–'}</td><td>${esc(f.callsign || '–')}</td></tr>`).join('');
+}
+
+function select(id) { selId = id; drawMap(); detail(); drawProfile(); table(); }
+
+function render() {
+  header(); figures();
+  const F = shown(), empty = !F.length;
+  $('#empty').classList.toggle('hide', !empty);
+  if (empty) {
+    const who = only || data.aircraft.join(', ');
+    $('#empty h2').textContent = only ? `Noch kein Flug von ${only}` : 'Noch kein Flug aufgezeichnet';
+    $('#emptyp').textContent = 'Der Tracker fragt alle 30 Sekunden nach ' + who + '. Sobald eine Maschine Signale sendet, erscheint ihr Flugweg hier.';
+  }
+  select(F.find(f => f.id === selId) ? selId : F[0]?.id ?? null);
+}
+
+$('#acs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { only = b.dataset.r || null; render(); } });
+$('#tbl tbody').addEventListener('click', e => { const r = e.target.closest('tr'); if (r) select(+r.dataset.id); });
+$('#tbl tbody').addEventListener('keydown', e => { const r = e.target.closest('tr'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+r.dataset.id); } });
+
+Promise.all([fetch('flights.json').then(r => r.json()), fetch('countries.json').then(r => r.json())]).then(([d, topo]) => {
+  data = d; world = topojson.feature(topo, topo.objects.countries);
+  render();
+  const ro = new ResizeObserver(() => { drawMap(); drawProfile(); });
+  ro.observe($('#map'));
+}).catch(err => { $('#status').textContent = 'Daten konnten nicht geladen werden: ' + err.message; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+name: Flugtracker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub startet frühestens alle 5 Minuten, oft etwas verspätet
+  workflow_dispatch:
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Flugzeuge abfragen (gut 4 Minuten, alle 30 Sekunden)
+        env:
+          DAUER: "260"
+        run: python3 tracker.py
+      - name: Kartendaten exportieren
+        run: python3 export_karte.py
+      - name: Daten speichern
+        run: |
+          git config user.name "flugtracker-bot"
+          git config user.email "flugtracker-bot@users.noreply.github.com"
+          git add flights.db flights.csv tracks karte/flights.json || true
+          git diff --cached --quiet || git commit -m "Flugdaten $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -X ours || true
+          git push
