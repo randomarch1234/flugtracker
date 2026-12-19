@@ -119,8 +119,8 @@ const dt = ts => new Date(ts * 1000);
 const fDate = ts => dt(ts).toLocaleDateString('de-DE', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'});
 const fTime = ts => dt(ts).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
 const fDur = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
-const apt = a => !a ? '?' : a.name ? (a.iata || a.icao) : a.town ? 'bei ' + a.town : a.near;
-const aptLong = a => !a ? 'unbekannt' : a.name ? `${a.name}${a.city ? ', ' + a.city : ''} (${a.icao})` : a.town ? `${a.dir ? a.townKm + ' km ' + a.dir + ' von ' : 'in '}${a.town}${a.country && a.country !== 'DE' ? ' (' + a.country + ')' : ''}, kleiner Flugplatz (${a.near})` : `Koordinaten ${a.near}`;
+const apt = a => !a ? '?' : a.lost ? '?' : a.name ? (a.iata || a.icao) : a.town ? 'bei ' + a.town : a.near;
+const aptLong = a => !a ? 'unbekannt' : a.lost ? `unbekannt, Empfang in ${nf(a.alt)} ft abgerissen${a.town ? ', zuletzt ' + a.townKm + ' km ' + a.dir + ' von ' + a.town + (a.country && a.country !== 'DE' ? ' (' + a.country + ')' : '') : ''} (${a.near})` : a.name ? `${a.name}${a.city ? ', ' + a.city : ''} (${a.icao})` : a.town ? `${a.dir ? a.townKm + ' km ' + a.dir + ' von ' : 'in '}${a.town}${a.country && a.country !== 'DE' ? ' (' + a.country + ')' : ''}, kleiner Flugplatz (${a.near})` : `Koordinaten ${a.near}`;
 const GER = {type: 'Feature', geometry: {type: 'MultiPoint', coordinates: [[5.8, 47.2], [15.1, 55.1]]}};
 const COLS = ['light-dark(#d93b1f,#ff6b4a)', 'light-dark(#1f5fd9,#5c9bff)', 'light-dark(#b07800,#ffc23d)', 'light-dark(#0f8a7e,#3fd6c4)', 'light-dark(#a12fae,#e07aec)', 'light-dark(#5a6b12,#b8d44a)'];
 

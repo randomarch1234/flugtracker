@@ -39,6 +39,18 @@ def airport(lat, lon):
     return {"icao": best[0], "iata": best[1], "name": best[2], "city": best[3]}
 
 
+def ort(p):
+    """Start-/Endpunkt benennen. Liegt er hoch in der Luft, ist der Empfang abgerissen:
+    dann kein Flughafen, sondern die nächste Stadt mit dem Hinweis 'lost'."""
+    ts, lat, lon, alt = p[0], p[1], p[2], p[3]
+    nah = airport(lat, lon)
+    if alt is not None and (alt > 10000 or (alt > 3000 and not nah.get("name"))):
+        out = {"name": None, "lost": True, "alt": alt, "near": f"{lat:.3f}, {lon:.3f}"}
+        out.update(naechste_stadt(lat, lon))
+        return out
+    return nah
+
+
 def main(regs):
     c = sqlite3.connect(os.path.join(BASE, "flights.db"))
     flights = []
@@ -52,7 +64,7 @@ def main(regs):
         flights.append({
             "id": f[0], "reg": f[1], "hex": f[2], "type": f[3], "callsign": f[4],
             "start": f[5], "end": f[6], "finished": bool(f[11]),
-            "from": airport(pts[0][1], pts[0][2]), "to": airport(pts[-1][1], pts[-1][2]) if f[11] else None,
+            "from": ort(pts[0]), "to": ort(pts[-1]) if f[11] else None,
             "maxAlt": max((p[3] for p in pts if p[3] is not None), default=None),
             "distKm": round(dist, 1),
             "track": [[round(p[2], 4), round(p[1], 4), p[3], round(p[0])] for p in pts],
