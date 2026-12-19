@@ -29,8 +29,9 @@ def naechste_stadt(lat, lon):
 
 def airport(lat, lon, alt=None):
     """Flugplatz zu einem Start- oder Endpunkt. AIRPORTS: [ICAO, IATA, Name, Ort, lat, lon, Höhe ft, groß].
-    Am Boden oder direkt über einem Platz zählt der nächste, auch ein kleiner. Weiter weg in der Luft
-    (Steig- oder Sinkflug) wird ein mittlerer oder großer Flughafen im Umkreis von 10 km bevorzugt."""
+    Am Boden, oder tiefer als 500 ft über einem Platz im Umkreis von 1 km, zählt der nächste, auch ein kleiner.
+    Sonst (Steig- oder Sinkflug, Anflug über Nachbarplätze) hat ein mittlerer oder großer Flughafen
+    im Umkreis von 10 km Vorrang."""
     if lat is None:
         return None
     near = sorted((km(lat, lon, a[4], a[5]), a) for a in AIRPORTS
@@ -38,8 +39,9 @@ def airport(lat, lon, alt=None):
     near = [x for x in near if x[0] <= 15]
     pick = None
     if near:
-        if alt is None or near[0][0] < 2:      # am Boden oder direkt über dem Platz
-            pick = near[0][1]
+        d0, a0 = near[0]
+        if alt is None or (d0 < 1 and alt - a0[6] < 500):   # am Boden oder tief direkt über dem Platz
+            pick = a0
         else:                                   # noch in der Luft: größere Flughäfen zuerst
             big = [x for x in near if x[1][7] and x[0] <= 10]
             pick = big[0][1] if big else (near[0][1] if near[0][0] <= 8 else None)

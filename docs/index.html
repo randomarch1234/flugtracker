@@ -43,14 +43,14 @@ header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-co
 #acs b::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c,var(--ink));margin-right:8px}
 #acs span{display:block;font-size:14px;color:var(--mute)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
-#zoomOut{position:absolute;top:12px;right:max(16px,2vw);font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 16px #0003}
-#zoomOut:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#zoomOut,#wide{position:absolute;top:12px;right:max(16px,2vw);font:600 15px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 16px #0003}
+#zoomOut:focus-visible,#wide:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #empty{position:absolute;inset:auto 16px 24px;margin:auto;max-width:440px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 20px;box-shadow:0 6px 24px #0003}
 #empty h2{font-size:22px;margin:0 0 4px}
 #empty p{margin:0;color:var(--mute)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 32px}
 .fig span{display:block;color:var(--mute);font-size:15px}
-.fig b{font:700 clamp(30px,4vw,44px)/1.1 "Barlow Semi Condensed",sans-serif}
+.fig b{font:700 clamp(28px,3.4vw,44px)/1.1 "Barlow Semi Condensed",sans-serif;white-space:nowrap}
 .fig small{font-size:.55em;font-weight:600;color:var(--mute);margin-left:4px}
 #sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px 40px;align-items:start}
 @media(max-width:760px){#sel{grid-template-columns:minmax(0,1fr)}}
@@ -79,7 +79,7 @@ dt{color:var(--mute)}dd{margin:0;font-weight:500}
 #acTab td:first-child,#acTab td.n{white-space:nowrap}
 #map .ap{fill:var(--ink);opacity:.55}
 table{width:100%;border-collapse:collapse}
-th{text-align:left;font-weight:600;color:var(--mute);font-size:14px;padding:8px 10px;border-bottom:2px solid var(--line)}
+th{white-space:nowrap;text-align:left;font-weight:600;color:var(--mute);font-size:14px;padding:8px 10px;border-bottom:2px solid var(--line)}
 td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:color-mix(in srgb,var(--acc) 7%,transparent)}
@@ -104,6 +104,7 @@ footer a{color:inherit}
 <div id="mapbox">
   <svg id="map" role="img" aria-label="Karte der aufgezeichneten Flugwege"></svg>
   <button type="button" id="zoomOut" class="hide">Alle Flüge zeigen</button>
+  <button type="button" id="wide" class="hide"></button>
   <div id="empty" class="hide"><h2>Noch kein Flug aufgezeichnet</h2><p id="emptyp"></p></div>
 </div>
 
@@ -135,7 +136,7 @@ footer a{color:inherit}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flugplätze: airportsdata und OurAirports, alle Plätze mit ICAO-Code. Liegt keiner in der Nähe, steht dort die nächste Stadt ab 20.000 Einwohnern (GeoNames) mit Entfernung und Richtung. Zeiten in deiner lokalen Zeitzone. Reißt der Empfang in der Luft ab, wird der Flugplatz aus dem vorherigen oder nächsten Flug erschlossen und mit Fragezeichen markiert. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
+  Die Gesamtansicht der Karte zeigt das Gebiet, in dem die meisten Flüge liegen; lange Ausläufer laufen über den Rand, und der Knopf oben rechts zeigt alle Strecken ganz. Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flugplätze: airportsdata und OurAirports, alle Plätze mit ICAO-Code. Liegt keiner in der Nähe, steht dort die nächste Stadt ab 20.000 Einwohnern (GeoNames) mit Entfernung und Richtung. Zeiten in deiner lokalen Zeitzone. Reißt der Empfang in der Luft ab, wird der Flugplatz aus dem vorherigen oder nächsten Flug erschlossen und mit Fragezeichen markiert. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -154,7 +155,7 @@ const aptLong = a => !a ? 'unbekannt' : a.inferred ? `vermutlich ${a.name}${a.ci
 const GER = {type: 'Feature', geometry: {type: 'MultiPoint', coordinates: [[5.8, 47.2], [15.1, 55.1]]}};
 const COLS = ['light-dark(#d93b1f,#ff6b4a)', 'light-dark(#1f5fd9,#5c9bff)', 'light-dark(#b07800,#ffc23d)', 'light-dark(#0f8a7e,#3fd6c4)', 'light-dark(#a12fae,#e07aec)', 'light-dark(#5a6b12,#b8d44a)'];
 
-let data, world, selId = null, only = null, zoom = false;
+let data, world, selId = null, only = null, zoom = false, wide = false;
 const col = reg => COLS[Math.max(0, data.aircraft.indexOf(reg)) % COLS.length];
 const shown = () => data.flights.filter(f => !only || f.reg === only);
 
@@ -192,15 +193,37 @@ function figures() {
   $('#figs').innerHTML = items.map(([l, v, u]) => `<div class="fig"><span>${l}</span><b>${esc(v)}${u ? `<small>${esc(u)}</small>` : ''}</b></div>`).join('');
 }
 
+function kern(F) {
+  // Flüge, deren Start und Ziel höchstens 2.500 km vom Schwerpunkt aller Abflüge entfernt liegen.
+  // Weit entfernte Ausreißer bestimmen so nicht den Kartenausschnitt.
+  if (F.length < 3) return F;
+  const med = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const c = [med(F.map(f => f.track[0][0])), med(F.map(f => f.track[0][1]))];
+  const near = p => d3.geoDistance(c, [p[0], p[1]]) * 6371 <= 2500;
+  const k = F.filter(f => near(f.track[0]) && near(f.track[f.track.length - 1]));
+  return k.length ? k : F;
+}
+
+function rahmen(F) {
+  // Ausschnitt um 96 % aller Positionen: einzelne lange Ausläufer schneiden den Rand an, statt Europa zu verkleinern.
+  const lo = [], la = [];
+  for (const f of F) for (let i = 0; i < f.track.length; i += 3) { lo.push(f.track[i][0]); la.push(f.track[i][1]); }
+  const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
+  return {type: 'Feature', geometry: {type: 'MultiPoint', coordinates: [[q(lo, .02), q(la, .02)], [q(lo, .98), q(la, .98)]]}};
+}
+
 function drawMap() {
   const svg = d3.select('#map'), el = svg.node();
   const w = el.clientWidth, h = el.clientHeight;
   svg.attr('viewBox', `0 0 ${w} ${h}`).selectAll('*').remove();
   const F = shown();
   const zf = zoom && F.find(f => f.id === selId);
-  const focus = zf ? {type: 'Feature', geometry: {type: 'LineString', coordinates: zf.track.map(p => [p[0], p[1]])}}
-    : F.length ? {type: 'FeatureCollection', features: F.map(f => ({type: 'Feature', geometry: {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])}}))} : GER;
+  const core = kern(F), fern = F.length - core.length;
+  const ls = f => ({type: 'Feature', geometry: {type: 'LineString', coordinates: f.track.map(p => [p[0], p[1]])}});
+  const focus = zf ? ls(zf) : !F.length ? GER : wide ? {type: 'FeatureCollection', features: F.map(ls)} : rahmen(core);
   $('#zoomOut').classList.toggle('hide', !zf);
+  $('#wide').classList.toggle('hide', !!zf || F.length < 3);
+  $('#wide').textContent = wide ? 'Hauptgebiet zeigen' : 'Alle Strecken ganz zeigen' + (fern ? ` (${fern} weit entfernt)` : '');
   const pad = Math.min(w, h) * 0.12;
   const proj = d3.geoMercator().fitExtent([[pad, pad], [w - pad, h - pad]], focus);
   if (proj.scale() > 9000) { const c = proj.invert([w / 2, h / 2]); proj.scale(9000).center(c).translate([w / 2, h / 2]); }
@@ -329,6 +352,7 @@ function stats() {
 function select(id, zoomTo = false) { selId = id; zoom = zoomTo && id != null; drawMap(); detail(); drawProfile(); table(); }
 
 function render() {
+  wide = false;
   header(); figures(); stats();
   const F = shown(), empty = !F.length;
   $('#empty').classList.toggle('hide', !empty);
@@ -344,6 +368,7 @@ $('#acs').addEventListener('click', e => { const b = e.target.closest('button');
 $('#tbl tbody').addEventListener('click', e => { const r = e.target.closest('tr'); if (r) { select(+r.dataset.id, true); $('#mapbox').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } });
 $('#tbl tbody').addEventListener('keydown', e => { const r = e.target.closest('tr'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+r.dataset.id, true); } });
 $('#zoomOut').addEventListener('click', () => { zoom = false; drawMap(); });
+$('#wide').addEventListener('click', () => { wide = !wide; drawMap(); });
 
 Promise.all([fetch('flights.json').then(r => r.json()), fetch('countries.json').then(r => r.json())]).then(([d, topo]) => {
   data = d; world = topojson.feature(topo, topo.objects.countries);
