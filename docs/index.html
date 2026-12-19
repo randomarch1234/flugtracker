@@ -105,7 +105,7 @@ footer a{color:inherit}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL), abgefragt alle 30 Sekunden. Flughäfen: OurAirports, nur mittlere und große Plätze; Start- und Zielpunkte ohne Flughafen im Umkreis von 20 km werden als Koordinaten angezeigt. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
+  Positionsdaten: ADS-B-Empfang über <a href="https://adsb.lol">adsb.lol</a> (ODbL). Die Flugwege werden alle 3 Stunden abgeholt, neue Flüge erscheinen also mit bis zu 3 Stunden Verzögerung. Flughäfen: OurAirports, nur mittlere und große Plätze; Start- und Zielpunkte ohne Flughafen im Umkreis von 20 km werden als Koordinaten angezeigt. Zeiten in deiner lokalen Zeitzone. Lücken in der Abdeckung können Flüge zerteilen oder fehlen lassen.
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -246,7 +246,7 @@ function render() {
   if (empty) {
     const who = only || data.aircraft.join(', ');
     $('#empty h2').textContent = only ? `Noch kein Flug von ${only}` : 'Noch kein Flug aufgezeichnet';
-    $('#emptyp').textContent = 'Der Tracker fragt alle 30 Sekunden nach ' + who + '. Sobald eine Maschine Signale sendet, erscheint ihr Flugweg hier.';
+    $('#emptyp').textContent = 'Der Tracker holt alle 3 Stunden die Flugwege von ' + who + '. Neue Flüge erscheinen hier mit bis zu 3 Stunden Verzögerung.';
   }
   select(F.find(f => f.id === selId) ? selId : F[0]?.id ?? null);
 }

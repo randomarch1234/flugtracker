@@ -4,12 +4,14 @@ Verfolgt Flugzeuge per Kennzeichen über die freie ADS-B-API von [adsb.lol](http
 und dokumentiert jeden Flug: Start, Landung, Dauer, Strecke, maximale Höhe und Flugweg.
 
 ## Flugzeuge
-Ein Kennzeichen pro Zeile in `flugzeuge.txt`.
+Ein Flugzeug pro Zeile in `flugzeuge.txt`: Kennzeichen und, falls bekannt, ICAO-Hex-Code.
+Fehlt der Hex-Code, sucht `trace_import.py` ihn, sobald das Flugzeug einmal sendet, und trägt ihn ein.
 
 ## Wie es läuft
-GitHub Actions startet `tracker.py` etwa alle 5 Minuten (`.github/workflows/tracker.yml`).
-Jeder Lauf fragt gut 4 Minuten lang alle 30 Sekunden ab und speichert die Daten im Repository.
-GitHub startet geplante Läufe oft verspätet; längere Pausen können einen Flug in zwei Teile zerlegen.
+GitHub Actions startet `trace_import.py` alle 3 Stunden (`.github/workflows/tracker.yml`).
+Es holt bei adsb.lol den kompletten Flugweg der letzten 24 Stunden je Flugzeug (`/1/trace/full/{hex}`),
+zerlegt ihn in Flüge und führt ihn mit früheren Läufen zusammen. Das sind nur wenige Abfragen am Tag
+(ohne Schlüssel erlaubt adsb.lol 500 pro Tag), und Flüge gehen auch bei verspäteten Läufen nicht verloren.
 
 ## Daten
 - `flights.csv`: ein Flug pro Zeile
@@ -19,7 +21,8 @@ GitHub startet geplante Läufe oft verspätet; längere Pausen können einen Flu
   https://randomarch1234.github.io/flugtracker/
 
 ## Lokal ausführen
-    python3 tracker.py                 # Dauerbetrieb
+    python3 trace_import.py            # Flugwege der letzten 24 Stunden holen
+    python3 tracker.py                 # alternativ: Live-Abfrage alle 30 Sekunden
     DAUER=300 python3 tracker.py       # 5 Minuten, dann Ende
     python3 export_karte.py            # Kartendaten aktualisieren
 

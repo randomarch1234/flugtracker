@@ -2,7 +2,7 @@ name: Flugtracker
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # GitHub startet frühestens alle 5 Minuten, oft etwas verspätet
+    - cron: "23 */3 * * *"   # alle 3 Stunden; jeder Lauf holt die letzten 24 Stunden
   workflow_dispatch:
 
 concurrency:
@@ -15,16 +15,14 @@ permissions:
 jobs:
   track:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Flugzeuge abfragen (gut 4 Minuten, alle 30 Sekunden)
-        env:
-          DAUER: "260"
-        run: python3 tracker.py
+      - name: Flugwege der letzten 24 Stunden holen
+        run: python3 trace_import.py
       - name: Kartendaten exportieren
         run: python3 export_karte.py
       - name: Daten speichern

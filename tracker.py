@@ -127,5 +127,5 @@ if __name__ == "__main__":
     regs = sys.argv[1:]
     liste = os.path.join(BASE, "flugzeuge.txt")
     if not regs and os.path.exists(liste):
-        regs = [l.split("#")[0].strip() for l in open(liste)]
+        regs = [l.split("#")[0].split()[0] for l in open(liste) if l.split("#")[0].strip()]
     main([r.upper() for r in regs if r] or ["D-BETI"], float(os.environ.get("DAUER", 0)) or None)
