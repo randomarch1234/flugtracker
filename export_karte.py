@@ -45,7 +45,15 @@ def main(regs):
         "SELECT name FROM sqlite_master WHERE name='meta'").fetchone() else None
     out["since"] = float(row[0]) if row else None
     os.makedirs(os.path.join(BASE, "karte"), exist_ok=True)
-    with open(os.path.join(BASE, "karte", "flights.json"), "w") as fh:
+    ziel = os.path.join(BASE, "karte", "flights.json")
+    try:
+        alt = json.load(open(ziel))
+        if {k: v for k, v in alt.items() if k != "updated"} == {k: v for k, v in out.items() if k != "updated"}:
+            print("Keine neuen Daten")
+            return
+    except (OSError, ValueError):
+        pass
+    with open(ziel, "w") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(flights)} Flüge exportiert")
 
