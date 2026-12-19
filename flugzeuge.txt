@@ -1,5 +1,5 @@
 # Kennzeichen [ICAO-Hex]. Fehlt der Hex-Code, sucht der Tracker ihn selbst.
-D-BETI
+D-BETI 3c9689
 D-CBEN 3cc319
 D-CAWU 3cc250
 D-CSEB

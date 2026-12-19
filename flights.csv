@@ -1,2 +1,3 @@
 id,kennzeichen,hex,typ,callsign,start_utc,ende_utc,dauer_min,start_lat,start_lon,ende_lat,ende_lon,max_hoehe_ft,strecke_km,punkte,abgeschlossen
+2,D-BETI,3c9689,FA50,DBETI,2026-12-18 17:50:38Z,2026-12-18 20:27:52Z,157,47.459793,8.525734,65.587555,24.381752,41025,2284.4,887,1
 1,D-CBEN,3cc319,C56X,DCBEN,2026-12-19 07:54:57Z,2026-12-19 08:42:55Z,48,51.196208,14.534035,49.128159,9.725502,26025,425.0,457,1
