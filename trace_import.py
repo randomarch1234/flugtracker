@@ -136,6 +136,22 @@ def store(c, reg, hx, typ, seg, now):
     return ex is None
 
 
+def verarbeite(c, status, reg, hx, d, now, tag=""):
+    """Einen readsb-Trace (API oder Archiv) prüfen, in Flüge zerlegen und speichern."""
+    if not pruefe(status, reg, hx, d.get("r"), now):
+        return 0
+    segs = segments(d["trace"], d["timestamp"])
+    neu = sum(store(c, reg, hx, d.get("t"), s, now) for s in segs)
+    print(f"{reg} ({hx}){tag}: {len(segs)} Flüge im Flugweg, davon {neu} neu")
+    return neu
+
+
+def schreibe_status(status, rows):
+    status = {r: status[r] for r, _ in rows if r in status}
+    with open(STATUS, "w") as fh:
+        json.dump(status, fh, ensure_ascii=False, indent=1, sort_keys=True)
+
+
 def main(nur_suche=False):
     rows = read_list()
     if nur_suche and all(hx for _, hx in rows):
@@ -166,16 +182,10 @@ def main(nur_suche=False):
         if not d or not d.get("trace"):
             print(f"{reg} ({hx}): kein Flugweg in den letzten 24 Stunden")
             continue
-        if not pruefe(status, reg, hx, d.get("r"), now):
-            continue
-        segs = segments(d["trace"], d["timestamp"])
-        neu = sum(store(c, reg, hx, d.get("t"), s, now) for s in segs)
-        print(f"{reg} ({hx}): {len(segs)} Flüge im Flugweg, davon {neu} neu")
+        verarbeite(c, status, reg, hx, d, now)
     if changed_list:
         write_list(rows)
-    status = {r: status[r] for r, _ in rows if r in status}
-    with open(STATUS, "w") as fh:
-        json.dump(status, fh, ensure_ascii=False, indent=1, sort_keys=True)
+    schreibe_status(status, rows)
     tracker.export_csv(c)
 
 

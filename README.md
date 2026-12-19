@@ -22,6 +22,11 @@ zerlegt ihn in Flüge und führt ihn mit früheren Läufen zusammen. Das sind nu
 - **Hex-Prüfung:** `hex_status.json` hält fest, ob adsb.lol den Code unter demselben Kennzeichen führt.
   Weicht er ab, werden die Flüge nicht übernommen und der Workflow öffnet ein GitHub-Issue.
 
+## Vergangene Flüge nachholen
+Der Workflow **Archiv nachholen** (Actions > Archiv nachholen > Run workflow) lädt für einen Zeitraum
+die Tagesarchive von adsb.lol (rund 3,5 GB je Tag, github.com/adsblol/globe_history_2026), packt nur die
+Flugwege der Flugzeuge aus `flugzeuge.txt` aus und importiert sie mit `archiv_import.py`.
+
 ## Daten
 - `flights.csv`: ein Flug pro Zeile
 - `flights.db`: SQLite mit allen Positionen
