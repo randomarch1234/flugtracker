@@ -20,8 +20,10 @@
   "status": "bestätigt"
  },
  "D-CSEB": {
+  "adsb": "D-CSEB",
   "hex": "3ceff1",
-  "status": "offen"
+  "seit": 1797706581,
+  "status": "bestätigt"
  },
  "N2S": {
   "adsb": "N2S",
