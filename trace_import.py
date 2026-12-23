@@ -17,6 +17,9 @@ HINWEISE = os.path.join(BASE, "neue_hinweise.md")    # wird vom Workflow als Git
 API = "https://api.adsb.lol"
 SPLIT_GAP_S = 20 * 60     # so lange ohne Position = neuer Flug
 OPEN_S = 15 * 60          # letzte Position jünger als das = Flug läuft noch
+STOP_GAP_S = 5 * 60       # Zwischenlandung: mindestens 5 min ohne Signal,
+STOP_ALT = 4000           # davor und danach unter 4.000 ft
+STOP_KM = 8               # und höchstens 8 km auseinander
 MIN_AIR = 5               # Segmente mit weniger Luftpunkten ignorieren (Rollen, Bodentests)
 
 
@@ -78,13 +81,25 @@ def pruefe(status, reg, hx, adsb_reg, now):
     return ok
 
 
+def tief(alt):
+    return alt == "ground" or alt is None or alt <= STOP_ALT
+
+
+def zwischenstopp(a, b):
+    """Kurze Landung ohne Bodenempfang: eine Lücke von einigen Minuten, vorher und nachher tief
+    und fast am selben Ort. a, b: (ts, lat, lon, alt)."""
+    return (b[0] - a[0] >= STOP_GAP_S and tief(a[3]) and tief(b[3])
+            and tracker.km((a[1], a[2]), (b[1], b[2])) <= STOP_KM)
+
+
 def segments(trace, t0):
     """readsb-Trace -> Liste von Flügen (Listen von Punkten)."""
     segs, cur, last = [], [], None
     for p in trace:
         ts = t0 + p[0]
         new_leg = isinstance(p[6], int) and p[6] & 2
-        if cur and (new_leg or ts - last > SPLIT_GAP_S):
+        stopp = cur and p[1] is not None and zwischenstopp((cur[-1][0], *cur[-1][1][1:4]), (ts, *p[1:4]))
+        if cur and (new_leg or stopp or ts - last > SPLIT_GAP_S):
             segs.append(cur)
             cur = []
         if p[1] is not None:
@@ -107,7 +122,7 @@ def segments(trace, t0):
 def store(c, reg, hx, typ, seg, now):
     start, end = seg[0][0], seg[-1][0]
     ex = c.execute("SELECT id FROM flights WHERE reg=? AND start_ts<=? AND end_ts>=? ORDER BY start_ts LIMIT 1",
-                   (reg, end + 60, start - SPLIT_GAP_S)).fetchone()
+                   (reg, end + 60, start - 120)).fetchone()
     if ex:
         fid = ex[0]
         c.execute("DELETE FROM positions WHERE flight_id=? AND ts BETWEEN ? AND ?", (fid, start - 1, end + 1))
@@ -134,6 +149,29 @@ def store(c, reg, hx, typ, seg, now):
     if finished:
         tracker.close_flight(c, fid)
     return ex is None
+
+
+def teile_db(c):
+    """Gespeicherte Flüge nachträglich an unbemerkten Zwischenlandungen auftrennen."""
+    for fid, reg, hx, typ, cs in c.execute("SELECT id,reg,hex,type,callsign FROM flights WHERE finished=1").fetchall():
+        pts = c.execute("SELECT ts,lat,lon,CASE WHEN on_ground=1 THEN 'ground' ELSE alt_ft END FROM positions "
+                        "WHERE flight_id=? AND lat IS NOT NULL ORDER BY ts", (fid,)).fetchall()
+        cuts = [i for i in range(1, len(pts)) if zwischenstopp(pts[i - 1], pts[i])]
+        teile = [pts[i:j] for i, j in zip([0] + cuts, cuts + [len(pts)])]
+        if len(teile) < 2 or any(sum(p[3] != "ground" for p in t) < MIN_AIR for t in teile):
+            continue
+        ids = [fid]
+        for t in teile[1:]:
+            c.execute("INSERT INTO flights(reg,hex,type,callsign,start_ts,end_ts,start_lat,start_lon,finished) "
+                      "VALUES(?,?,?,?,?,?,?,?,1)", (reg, hx, typ, cs, t[0][0], t[-1][0], t[0][1], t[0][2]))
+            nid = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+            c.execute("UPDATE positions SET flight_id=? WHERE flight_id=? AND ts>=?", (nid, ids[-1], t[0][0]))
+            ids.append(nid)
+        c.execute("UPDATE flights SET end_ts=? WHERE id=?", (teile[0][-1][0], fid))
+        c.commit()
+        print(f"{reg}: Flug {fid} an {len(cuts)} Zwischenlandung(en) getrennt -> {ids}")
+        for i in ids:
+            tracker.close_flight(c, i)
 
 
 def verarbeite(c, status, reg, hx, d, now, tag=""):
@@ -186,6 +224,8 @@ def main(nur_suche=False):
     if changed_list:
         write_list(rows)
     schreibe_status(status, rows)
+    if not nur_suche:
+        teile_db(c)
     tracker.export_csv(c)
 
 

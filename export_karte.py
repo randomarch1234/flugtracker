@@ -43,7 +43,8 @@ def airport(lat, lon, alt=None):
         if alt is None or (d0 < 1 and alt - a0[6] < 500):   # am Boden oder tief direkt über dem Platz
             pick = a0
         else:                                   # noch in der Luft: größere Flughäfen zuerst
-            big = [x for x in near if x[1][7] and x[0] <= 10]
+            # Im Endanflug (unter 2.500 ft über dem Platz) reißt der Empfang oft 10-15 km vor der Bahn ab.
+            big = [x for x in near if x[1][7] and (x[0] <= 10 or (x[0] <= 15 and alt - x[1][6] < 2500))]
             pick = big[0][1] if big else (near[0][1] if near[0][0] <= 8 else None)
     if not pick:
         out = {"name": None, "near": f"{lat:.3f}, {lon:.3f}"}
@@ -70,8 +71,16 @@ def ergaenzen(flights):
     by = {}
     for f in sorted(flights, key=lambda f: f["start"]):
         by.setdefault(f["reg"], []).append(f)
+    def nah(a, b):   # Endpunkt ohne Flughafen, aber nicht weit vom nächsten Start (bzw. letzten Ziel)
+        p, q = a["track"][-1], b["track"][0]
+        return km(p[1], p[0], q[1], q[0]) <= 30
     for fl in by.values():
         for a, b in zip(fl, fl[1:]):
+            if a["to"] and not a["to"].get("icao") and not a["to"].get("lost") and b["from"].get("icao") and nah(a, b):
+                a["to"] = {**b["from"], "inferred": True, "lostNear": a["to"]["near"]}
+            if a["to"] and a["to"].get("icao") and not a["to"].get("inferred") and not b["from"].get("icao") \
+                    and not b["from"].get("lost") and nah(a, b):
+                b["from"] = {**a["to"], "inferred": True, "lostNear": b["from"]["near"]}
             if a["to"] and a["to"].get("lost") and b["from"].get("icao"):
                 a["to"] = {**b["from"], "inferred": True, "lostAlt": a["to"]["alt"], "lostNear": a["to"]["near"]}
             if b["from"].get("lost") and a["to"] and a["to"].get("icao") and not a["to"].get("inferred"):

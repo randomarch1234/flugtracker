@@ -16,9 +16,13 @@ zerlegt ihn in Flüge und führt ihn mit früheren Läufen zusammen. Das sind nu
 
 ## Auswertung
 - **Flugplätze:** alle Plätze mit ICAO-Code (airportsdata, OurAirports), auch kleine. Am Boden oder direkt
-  über einem Platz zählt der nächste; weiter weg in der Luft hat ein größerer Flughafen im Umkreis von 10 km Vorrang.
+  über einem Platz zählt der nächste; weiter weg in der Luft hat ein größerer Flughafen im Umkreis von 10 km Vorrang
+  (im tiefen Endanflug 15 km).
+- **Zwischenlandungen:** Fehlt das Signal mindestens 5 Minuten, und liegen der Punkt davor und danach unter
+  4.000 ft und höchstens 8 km auseinander, war die Maschine kurz am Boden: Das ergibt zwei Flüge.
 - **Abgerissener Empfang:** Endet ein Flug hoch in der Luft, wird der Landeplatz aus dem nächsten Start
-  erschlossen (und umgekehrt) und auf der Karte mit „?“ bzw. „vermutlich“ markiert.
+  erschlossen (und umgekehrt; ebenso bei einem Endpunkt ohne Flugplatz, wenn der Nachbarflug höchstens
+  30 km entfernt beginnt) und auf der Karte mit „?“ bzw. „vermutlich“ markiert.
 - **Hex-Prüfung:** `hex_status.json` hält fest, ob adsb.lol den Code unter demselben Kennzeichen führt.
   Weicht er ab, werden die Flüge nicht übernommen und der Workflow öffnet ein GitHub-Issue.
 
